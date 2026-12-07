@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vigan Heritage Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3e9d8;--card:#fbf5ea;--ink:#3b2418;--muted:#6e5340;--brick:#9c3b22;--gold:#b98324;--line:#dccbb0;--hero:#2a1a11;--herotxt:#f6ead3;--ok:#2f6b3a;--okbg:#e3efdc;--no:#9c3b22;--nobg:#f6dfd6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1c130d;--card:#2a1c13;--ink:#f0e3cc;--muted:#c9b393;--brick:#d9704f;--gold:#d9a845;--line:#4a3426;--hero:#120b07;--ok:#8fd19a;--okbg:#22351f;--no:#f0a58c;--nobg:#3d2119}}
+:root[data-theme="dark"]{--paper:#1c130d;--card:#2a1c13;--ink:#f0e3cc;--muted:#c9b393;--brick:#d9704f;--gold:#d9a845;--line:#4a3426;--hero:#120b07;--ok:#8fd19a;--okbg:#22351f;--no:#f0a58c;--nobg:#3d2119}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.6 Poppins,system-ui,sans-serif;min-height:100vh}
+h1,h2{font-family:"Playfair Display",Georgia,serif;line-height:1.15;margin:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+header{background:var(--hero);color:var(--herotxt);text-align:center;padding:2rem 1.2rem 1.6rem}
+header h1{font-size:clamp(1.9rem,7vw,3rem);font-weight:800}
+header p{margin:.4rem 0 0;font:italic 500 1.1rem "Playfair Display",Georgia,serif;color:var(--gold)}
+main{max-width:40rem;margin:0 auto;padding:1.6rem 1.2rem 3rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1.5rem}
+.btn{display:inline-block;background:var(--brick);color:#fff;font:600 1rem Poppins,sans-serif;border:0;border-radius:999px;padding:.8rem 1.8rem;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.center{text-align:center}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:.6rem}
+.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem;margin-bottom:1rem}
+.q{font:600 1.45rem/1.3 "Playfair Display",Georgia,serif;margin-bottom:1.1rem}
+.opts{display:grid;gap:.6rem}
+.opt{text-align:left;background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:.8rem 1rem;font:500 1rem Poppins,sans-serif;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt:disabled{cursor:default}
+.opt.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.opt.no{background:var(--nobg);border-color:var(--no);color:var(--no)}
+.fb{margin-top:1.1rem;padding:1rem;border-left:4px solid var(--gold);background:var(--paper);border-radius:4px}
+.fb b{display:block;font:600 1.15rem "Playfair Display",Georgia,serif;margin-bottom:.2rem}
+.fb.good b{color:var(--ok)}.fb.bad b{color:var(--no)}
+.fb p{margin:0;color:var(--muted)}
+.next{margin-top:1.1rem}
+.badge{width:7.5rem;height:7.5rem;margin:0 auto 1rem;border-radius:50%;border:4px solid var(--gold);background:var(--hero);color:var(--gold);display:flex;align-items:center;justify-content:center;font:800 2.6rem "Playfair Display",Georgia,serif}
+.score{font:800 3rem "Playfair Display",Georgia,serif;color:var(--brick)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>Vigan Heritage Quiz</h1>
+<p>Where Time Walks Slowly</p>
+</header>
+<main>
+<section id="start" class="card center">
+<h2>Ready to become a Heritage Guardian?</h2>
+<p style="color:var(--muted);margin:.8rem 0 1.4rem">Answer 10 questions about Vigan, Ilocos Sur. You’ll learn a fun fact after each answer.</p>
+<button class="btn" id="go">Start the quiz</button>
+</section>
+
+<section id="play" class="card" hidden>
+<div class="bar"><i id="prog"></i></div>
+<div class="meta"><span id="count"></span><span id="pts"></span></div>
+<div class="q" id="q" tabindex="-1"></div>
+<div class="opts" id="opts"></div>
+<div id="fb" aria-live="polite"></div>
+<button class="btn next" id="next" hidden>Next question</button>
+</section>
+
+<section id="end" class="card center" hidden>
+<div class="badge" id="badge" aria-hidden="true"></div>
+<h2 id="title"></h2>
+<div class="score" id="final"></div>
+<p id="msg" style="color:var(--muted);margin:.8rem 0 1.4rem"></p>
+<button class="btn" id="again">Play again</button>
+</section>
+</main>
+
+<script>
+var Q=[
+{q:"In what year was Vigan named a UNESCO World Heritage Site?",o:["1999","1972","1985","2010"],a:0,f:"Vigan was inscribed in 1999 as an outstanding example of a planned Spanish colonial town in Asia."},
+{q:"Which province is Vigan in?",o:["Ilocos Sur","Pangasinan","Cebu","Batangas"],a:0,f:"Vigan is the capital city of Ilocos Sur, in the northwest of Luzon."},
+{q:"What is the famous cobblestone street lined with ancestral houses called?",o:["Calle Crisologo","Rizal Avenue","Escolta","Roxas Boulevard"],a:0,f:"Calle Crisologo keeps its cobblestones, old lamps and rows of ancestral houses."},
+{q:"What do you call the horse-drawn carriages that carry visitors around Vigan?",o:["Kalesa","Tricycle","Jeepney","Karitela cart"],a:0,f:"Kalesa rides are a classic way to see the old town at an easy pace."},
+{q:"What are burnay?",o:["Traditional earthenware jars","Woven blankets","Church bells","Sweet rice cakes"],a:0,f:"Burnay are hand-shaped clay jars fired in kilns, used for storing vinegar, wine and water."},
+{q:"What is Abel Iloco?",o:["Handwoven cloth","A local dance","A type of sausage","A stone bridge"],a:0,f:"Abel Iloco is woven on wooden looms in patterns passed down through families."},
+{q:"A classic Vigan empanada is filled with…",o:["Green papaya, egg and longganisa","Chocolate and cheese","Fish and rice","Mango and coconut"],a:0,f:"The crisp orange shell holds a savory mix, and it is often fried to order on the plaza."},
+{q:"Which saint is the Vigan Cathedral named after?",o:["St. Paul","St. Peter","St. Francis","St. Joseph"],a:0,f:"The Metropolitan Cathedral of St. Paul faces the plaza and blends Baroque and local design."},
+{q:"Besides ringing bells, what did the Bantay Bell Tower also serve as?",o:["A watchtower","A lighthouse","A market","A school"],a:0,f:"Its hilltop location gave a wide view, so it was used as a lookout as well."},
+{q:"Why is Vigan important to world heritage?",o:["It is among the best-preserved Spanish colonial towns in Asia","It has the tallest skyscrapers in Luzon","It is the oldest city in the world","It has the largest airport in the north"],a:0,f:"Its street plan and buildings blend Philippine, Chinese and Spanish influences, and the community works to protect them."}
+];
+var i,score,locked,$=function(id){return document.getElementById(id)};
+function show(id){["start","play","end"].forEach(function(s){$(s).hidden=s!==id})}
+function shuffle(a){for(var j=a.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1));var t=a[j];a[j]=a[k];a[k]=t}return a}
+function start(){i=0;score=0;show("play");render()}
+function render(){
+ var d=Q[i];locked=false;
+ $("count").textContent="Question "+(i+1)+" of "+Q.length;
+ $("pts").textContent="Score: "+score;
+ $("prog").style.width=(i/Q.length*100)+"%";
+ $("q").textContent=d.q;$("fb").innerHTML="";$("next").hidden=true;
+ var box=$("opts");box.innerHTML="";
+ var order=shuffle(d.o.map(function(t,n){return{t:t,c:n===d.a}}));
+ order.forEach(function(x){
+  var b=document.createElement("button");b.className="opt";b.textContent=x.t;b.dataset.c=x.c?"1":"0";
+  b.onclick=function(){pick(b)};box.appendChild(b)});
+ $("q").focus();
+}
+function pick(b){
+ if(locked)return;locked=true;
+ var right=b.dataset.c==="1";
+ if(right)score++;
+ Array.prototype.forEach.call($("opts").children,function(o){
+  o.disabled=true;
+  if(o.dataset.c==="1")o.classList.add("ok");
+  else if(o===b)o.classList.add("no")});
+ $("pts").textContent="Score: "+score;
+ $("prog").style.width=((i+1)/Q.length*100)+"%";
+ $("fb").innerHTML='<div class="fb '+(right?"good":"bad")+'"><b>'+(right?"Correct!":"Not quite.")+'</b><p>'+Q[i].f+'</p></div>';
+ $("next").textContent=i===Q.length-1?"See my result":"Next question";
+ $("next").hidden=false;$("next").focus();
+}
+function finish(){
+ show("end");
+ var t,b,m;
+ if(score>=9){t="Heritage Guardian";b="★";m="Amazing! You know Vigan like a local. Now come see it in person: walk Calle Crisologo, ride a kalesa, and taste a fresh empanada."}
+ else if(score>=6){t="Heritage Explorer";b="✦";m="Great job! You know a lot about Vigan. Visit Ilocos Sur to discover the rest, and help keep its heritage alive."}
+ else{t="Curious Traveler";b="?";m="Good start! Vigan has many stories to learn. Play again, or visit and see its heritage for yourself."}
+ $("badge").textContent=b;$("title").textContent=t;$("final").textContent=score+" / "+Q.length;$("msg").textContent=m;
+ $("again").focus();
+}
+$("go").onclick=start;$("again").onclick=start;
+$("next").onclick=function(){if(i<Q.length-1){i++;render()}else finish()};
+</script>
+</body>
+</html>

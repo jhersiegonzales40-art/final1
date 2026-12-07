@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalesa Run: Vigan Heritage Rush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f3e9d8;--card:#fbf5ea;--ink:#3b2418;--muted:#6e5340;--brick:#9c3b22;--gold:#b98324;--line:#dccbb0;--hero:#2a1a11;--herotxt:#f6ead3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1c130d;--card:#2a1c13;--ink:#f0e3cc;--muted:#c9b393;--brick:#d9704f;--gold:#d9a845;--line:#4a3426;--hero:#120b07}}
+:root[data-theme="dark"]{--paper:#1c130d;--card:#2a1c13;--ink:#f0e3cc;--muted:#c9b393;--brick:#d9704f;--gold:#d9a845;--line:#4a3426;--hero:#120b07}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.5 Poppins,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;touch-action:manipulation}
+h1,h2{font-family:"Playfair Display",Georgia,serif;margin:0;line-height:1.15}
+header{width:100%;background:var(--hero);color:var(--herotxt);text-align:center;padding:.9rem 1rem}
+header h1{font-size:clamp(1.5rem,5vw,2.1rem);font-weight:800}
+header p{margin:.1rem 0 0;color:var(--gold);font-size:.9rem}
+.wrap{width:min(100%,420px);padding:.8rem}
+.hud{display:flex;justify-content:space-between;font-weight:600;margin-bottom:.5rem}
+.stage{position:relative;border:3px solid var(--gold);border-radius:8px;overflow:hidden;background:#d9b98a}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+.fact{min-height:3.2rem;margin:.6rem 0;padding:.5rem .8rem;border-left:4px solid var(--gold);background:var(--card);border-radius:4px;color:var(--muted);font-size:.9rem}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.btn{background:var(--brick);color:#fff;font:600 1rem Poppins,sans-serif;border:0;border-radius:999px;padding:.8rem 1.4rem;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.ctl .btn{font-size:1.5rem;padding:.6rem}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.ov{position:absolute;inset:0;background:rgba(32,18,10,.88);color:var(--herotxt);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.2rem;gap:.7rem}
+.ov h2{font-size:1.9rem}.ov p{margin:0;font-size:.92rem;opacity:.92}
+.ov .big{font:800 2.6rem "Playfair Display",Georgia,serif;color:var(--gold)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Kalesa Run</h1><p>Collect Vigan’s treasures. Dodge the litter.</p></header>
+<div class="wrap">
+<div class="hud"><span id="sc">Score: 0</span><span id="lv">Level 1</span><span id="hp" aria-label="Lives">❤️❤️❤️</span></div>
+<div class="stage">
+<canvas id="c" width="360" height="520" aria-label="Kalesa Run game"></canvas>
+<div class="ov" id="start">
+<h2>Kalesa Run</h2>
+<p>Steer the kalesa down Calle Crisologo. Catch 🥟 empanadas, 🏺 burnay jars, 🧵 Abel Iloco cloth and 🔔 bells. Dodge 🥤 litter, because Vigan’s heritage needs protecting.</p>
+<p>Tap the arrow buttons, tap the left or right side of the road, or use the arrow keys.</p>
+<button class="btn" id="go">Start</button>
+</div>
+<div class="ov" id="end" hidden>
+<h2 id="tt"></h2>
+<div class="big" id="fs"></div>
+<p id="mg"></p>
+<button class="btn" id="again">Play again</button>
+</div>
+</div>
+<div class="fact" id="fact" aria-live="polite">Collect treasures to learn a fun fact about Vigan.</div>
+<div class="ctl"><button class="btn" id="L" aria-label="Move left">◀</button><button class="btn" id="R" aria-label="Move right">▶</button></div>
+</div>
+<script>
+var cv=document.getElementById("c"),x=cv.getContext("2d"),W=360,H=520,LN=[70,180,290],$=function(i){return document.getElementById(i)};
+var GOOD=[
+{e:"🥟",p:10,f:["Vigan empanada has a crisp orange shell filled with green papaya, egg and longganisa.","Empanada is often fried to order, so it is crunchy and hot."]},
+{e:"🏺",p:15,f:["Burnay are hand-shaped clay jars fired in kilns.","Burnay jars are used to store vinegar, wine and water."]},
+{e:"🧵",p:10,f:["Abel Iloco is handwoven cloth made on wooden looms.","Abel Iloco patterns are passed down through families."]},
+{e:"🔔",p:20,f:["Bantay Bell Tower stands on a hill and also served as a lookout.","Vigan was named a UNESCO World Heritage Site in 1999."]}
+];
+var BAD=["🥤","🍬","🛍️"];
+var lane,px,items,score,lives,t,spawn,over,run,level,fi,ft,last,shake,stripe;
+function reset(){lane=1;px=LN[1];items=[];score=0;lives=3;t=0;spawn=0.6;over=false;level=1;fi=0;ft=0;shake=0;stripe=0;hud()}
+function hud(){$("sc").textContent="Score: "+score;$("lv").textContent="Level "+level;$("hp").textContent=lives>0?"❤️".repeat(lives):"💔"}
+function say(s){$("fact").textContent=s}
+function mv(d){if(!run)return;lane=Math.max(0,Math.min(2,lane+d))}
+function begin(){$("start").hidden=true;$("end").hidden=true;reset();run=true;last=performance.now();say("Go! Catch the treasures.");requestAnimationFrame(loop)}
+function finish(){
+ run=false;over=true;
+ var T,M;
+ if(score>=200){T="Heritage Guardian";M="Amazing run! You collected Vigan’s treasures and kept the street clean. Come visit Calle Crisologo in person."}
+ else if(score>=100){T="Heritage Explorer";M="Great driving! You know what makes Vigan special. Visit Ilocos Sur and see it for yourself."}
+ else{T="Curious Traveler";M="Nice start! Try again to collect more treasures, and remember to protect heritage sites."}
+ $("tt").textContent=T;$("fs").textContent=score+" points";$("mg").textContent=M;$("end").hidden=false;
+}
+function loop(n){
+ if(!run)return;
+ var dt=Math.min(.05,(n-last)/1000);last=n;t+=dt;
+ level=1+Math.floor(score/80);
+ var sp=170+level*40;if(sp>430)sp=430;
+ spawn-=dt;
+ if(spawn<=0){
+  spawn=Math.max(.38,.9-level*.07);
+  var bad=Math.random()<.32,g=GOOD[Math.floor(Math.random()*GOOD.length)];
+  items.push({l:Math.floor(Math.random()*3),y:-30,bad:bad,e:bad?BAD[Math.floor(Math.random()*BAD.length)]:g.e,g:g});
+ }
+ px+=(LN[lane]-px)*Math.min(1,dt*14);
+ stripe=(stripe+sp*dt)%60;
+ for(var k=items.length-1;k>=0;k--){
+  var it=items[k];it.y+=sp*dt;
+  if(Math.abs(LN[it.l]-px)<44&&it.y>H-120&&it.y<H-50){
+   if(it.bad){lives--;shake=.25;say("Oops! Litter hurts Vigan’s streets. Keep heritage sites clean.")}
+   else{score+=it.g.p;ft=ft+1;say(it.g.f[ft%it.g.f.length])}
+   items.splice(k,1);hud();
+   if(lives<=0){draw();finish();return}
+  }else if(it.y>H+30)items.splice(k,1);
+ }
+ if(shake>0)shake-=dt;
+ draw();requestAnimationFrame(loop);
+}
+function draw(){
+ var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#e8c58a");g.addColorStop(1,"#a8744a");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle="#6b4a33";x.fillRect(0,0,26,H);x.fillRect(W-26,0,26,H);
+ x.fillStyle="#8a6446";for(var y=-60+stripe;y<H;y+=60){x.fillRect(4,y,18,36);x.fillRect(W-22,y+20,18,36)}
+ x.fillStyle="#7d5a3e";x.fillRect(26,0,W-52,H);
+ x.fillStyle="#8d6a4b";
+ for(var r=-1;r<H/26+1;r++)for(var c=0;c<8;c++){var ox=(r%2)*20;x.beginPath();x.ellipse(40+c*40+ox,r*26+(stripe%26),15,9,0,0,7);x.fill()}
+ x.strokeStyle="rgba(246,234,211,.35)";x.setLineDash([14,18]);x.lineWidth=2;
+ [125,235].forEach(function(lx){x.beginPath();x.moveTo(lx,0);x.lineTo(lx,H);x.stroke()});x.setLineDash([]);
+ x.font="34px serif";x.textAlign="center";x.textBaseline="middle";
+ items.forEach(function(it){x.fillText(it.e,LN[it.l],it.y)});
+ var sx=shake>0?(Math.random()-.5)*8:0;
+ x.save();x.translate(sx,0);
+ x.font="38px serif";x.fillText("🐴",px-26,H-62);
+ x.fillStyle="#9c3b22";x.fillRect(px-4,H-98,40,36);
+ x.fillStyle="#2a1a11";x.fillRect(px-8,H-104,48,8);
+ x.fillStyle="#f6ead3";x.fillRect(px+2,H-90,10,12);x.fillRect(px+18,H-90,10,12);
+ x.fillStyle="#2a1a11";[px+2,px+30].forEach(function(wx){x.beginPath();x.arc(wx,H-58,9,0,7);x.fill()});
+ x.fillStyle="#b98324";[px+2,px+30].forEach(function(wx){x.beginPath();x.arc(wx,H-58,4,0,7);x.fill()});
+ x.restore();
+}
+$("go").onclick=begin;$("again").onclick=begin;
+$("L").onclick=function(){mv(-1)};$("R").onclick=function(){mv(1)};
+document.addEventListener("keydown",function(e){
+ if(e.key==="ArrowLeft"||e.key==="a"){mv(-1);e.preventDefault()}
+ if(e.key==="ArrowRight"||e.key==="d"){mv(1);e.preventDefault()}
+ if(e.key===" "&&!run&&!$("start").hidden){begin();e.preventDefault()}
+});
+cv.addEventListener("pointerdown",function(e){var r=cv.getBoundingClientRect();mv(e.clientX-r.left<r.width/2?-1:1)});
+reset();draw();
+</script>
+</body>
+</html>
